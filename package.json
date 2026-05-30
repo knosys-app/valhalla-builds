@@ -1,0 +1,18 @@
+{
+  "name": "knosys-valhalla-builds",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cross-platform Valhalla + planetiler + osmium binary pipeline for the Knosys Maps plugin.",
+  "scripts": {
+    "sign": "node scripts/sign-manifest.mjs",
+    "verify": "node scripts/verify-manifest.mjs",
+    "generate-manifest": "node scripts/generate-manifest.mjs",
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/knosys-app/valhalla-builds"
+}

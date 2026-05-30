@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/knosys-app/valhalla-builds/main/manifest.schema.json",
+  "title": "Knosys Valhalla Binaries Manifest",
+  "description": "Signed manifest of per-platform Valhalla + planetiler + osmium binary releases. Consumed by the knosys-maps plugin via api.routing.installEngine to download, verify, and cache routing engine binaries.",
+  "type": "object",
+  "required": ["schemaVersion", "signingKeyFingerprint", "builds"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "description": "Bumped on incompatible schema changes."
+    },
+    "signingKeyFingerprint": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/=]{43,44}$",
+      "description": "Base64url SHA-256 fingerprint of the Ed25519 public key that signed every per-artifact `signature` in this manifest. The plugin embeds the same fingerprint at build time; a mismatch means the manifest was signed by a different key (rotation in progress or tampering) and the plugin refuses the install."
+    },
+    "builds": {
+      "type": "object",
+      "description": "Map of Valhalla version → per-platform artifacts.",
+      "patternProperties": {
+        "^[0-9]+\\.[0-9]+\\.[0-9]+(-[A-Za-z0-9.-]+)?$": {
+          "type": "object",
+          "required": ["tilesFormatVersion", "releasedAt", "platforms"],
+          "properties": {
+            "tilesFormatVersion": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Bump invalidates existing tiles. Plugin gates rebuild prompts on a change here."
+            },
+            "releasedAt": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "platforms": {
+              "type": "object",
+              "patternProperties": {
+                "^(darwin-universal|win32-x64|linux-x64|linux-arm64)$": {
+                  "$ref": "#/$defs/artifact"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "bundles": {
+      "type": "object",
+      "description": "Cross-platform bundles (planetiler with portable JRE, osmium-tool per platform) keyed by bundle id.",
+      "patternProperties": {
+        "^[a-z0-9-]+$": {
+          "type": "object",
+          "required": ["version", "releasedAt", "platforms"],
+          "properties": {
+            "version": { "type": "string" },
+            "releasedAt": { "type": "string", "format": "date-time" },
+            "platforms": {
+              "type": "object",
+              "patternProperties": {
+                "^(darwin-universal|win32-x64|linux-x64|linux-arm64)$": {
+                  "$ref": "#/$defs/artifact"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "models": {
+      "type": "object",
+      "description": "Optional ML/TTS model artifacts (v3.2+: Supertonic 3 ONNX). Not yet populated in v3.0.",
+      "patternProperties": {
+        "^[a-z0-9-]+$": {
+          "$ref": "#/$defs/artifact"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "artifact": {
+      "type": "object",
+      "required": ["url", "sha256", "sizeBytes", "signature"],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "Lowercase hex SHA-256 of the archive bytes."
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1073741824,
+          "description": "1 GB cap mirrors the host's downloadToFile cap (G2)."
+        },
+        "signature": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9+/=]{86,88}$",
+          "description": "Base64-encoded Ed25519 signature over the SHA-256 hex string (lowercase, 64 chars). Verifying party reconstructs the message as `${sha256}` (no newlines) and verifies against the public key whose fingerprint is at the top of the manifest."
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
